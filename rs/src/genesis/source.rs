@@ -1,6 +1,11 @@
 //! Parsers for the burial snapshot tables. Plain CSV (no quoting is used by
 //! the extractors: bech32, CIDs, digits, hex, timestamps) and JSON lines.
 //! Amounts are parsed as `u128` decimal integers; anything else is an error.
+//!
+//! The keys and column headers read here are the old chain's own words. The
+//! buried files are pinned by sha256, so three of them keep the old chain's
+//! word for a token's name; it is read here and named `token` or `name`
+//! everywhere after.
 
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, BufReader, Read};
@@ -15,7 +20,7 @@ use super::time::parse_timestamp;
 #[derive(Debug, Clone)]
 pub struct BalanceRow {
     pub address: String,
-    pub denom: String,
+    pub token: String,
     pub amount: u128,
 }
 
@@ -72,7 +77,7 @@ pub struct Snapshot {
     pub pubkeys: Vec<PubkeyRow>,
     pub balances: Vec<BalanceRow>,
     pub delegations: Vec<DelegationRow>,
-    /// Per-address unbonding amount of the native denom (integer, from
+    /// Per-address unbonding amount of the native token (integer, from
     /// `holdings.jsonl`), zero rows omitted.
     pub unbonding: Vec<(String, u128)>,
     pub passports: Vec<PassportSource>,
@@ -135,9 +140,9 @@ pub fn read_supply(path: &Path) -> io::Result<BTreeMap<String, u128>> {
     let arr = value.as_array().ok_or_else(|| invalid("supply.json: not an array"))?;
     let mut out = BTreeMap::new();
     for item in arr {
-        let denom = item.get("denom").and_then(Value::as_str).ok_or_else(|| invalid("supply: denom"))?;
+        let name = item.get("denom").and_then(Value::as_str).ok_or_else(|| invalid("supply: denom"))?;
         let amount = item.get("amount").and_then(Value::as_str).ok_or_else(|| invalid("supply: amount"))?;
-        out.insert(denom.to_string(), parse_amount(amount, "supply")?);
+        out.insert(name.to_string(), parse_amount(amount, "supply")?);
     }
     Ok(out)
 }
@@ -210,7 +215,7 @@ pub fn read_balances(path: &Path) -> io::Result<Vec<BalanceRow>> {
         }
         out.push(BalanceRow {
             address: f[0].to_string(),
-            denom: f[1].to_string(),
+            token: f[1].to_string(),
             amount: parse_amount(f[2], "balances.csv")?,
         });
     }
@@ -218,7 +223,7 @@ pub fn read_balances(path: &Path) -> io::Result<Vec<BalanceRow>> {
 }
 
 /// The fourth column carries the integer delegated amount; the extractors
-/// named it after the denom (`pussy`, `boot`), so only its position is fixed.
+/// named it after the token (`pussy`, `boot`), so only its position is fixed.
 pub fn read_delegations(path: &Path) -> io::Result<Vec<DelegationRow>> {
     let mut r = BufReader::new(std::fs::File::open(path)?);
     let mut header = String::new();
@@ -247,7 +252,7 @@ pub fn read_delegations(path: &Path) -> io::Result<Vec<DelegationRow>> {
 }
 
 /// `holdings.jsonl` is derived data; the only field taken from it is the
-/// integer `undelegating` amount of the native denom per address, which the
+/// integer `undelegating` amount of the native token per address, which the
 /// extractor summed from the unbonding-delegation entries of the state export.
 pub fn read_unbonding(path: &Path, native: &str) -> io::Result<Vec<(String, u128)>> {
     let r = BufReader::new(std::fs::File::open(path)?);

@@ -545,7 +545,7 @@ fn cmd_chain(args: &[String]) {
             let s0: u64 = balances.iter().map(|b| b.amount).sum();
             let file = GenesisFile {
                 params: Params {
-                    version: 1, name: name.clone(), hrp: name.clone(), denom: name.clone(), time, bits,
+                    version: 1, name: name.clone(), hrp: name.clone(), token: name.clone(), time, bits,
                     subsidy: crate::chain::params::subsidy(s0), checkpoint_key: [0; 33], checkpoint_sunset: crate::chain::params::CHECKPOINT_SUNSET,
                     pool: crate::chain::pool::Pool::genesis(),
                 },
@@ -620,7 +620,7 @@ fn print_network(n: Network) {
     println!("network {}", n.chain_id());
     println!("  role     {}", n.role());
     println!("  prefix   {}", n.bech32_prefix());
-    println!("  denom    {}", n.denom());
+    println!("  token    {}", n.token());
     println!("  rpc      {}", n.rpc());
     println!("  lcd      {}", n.lcd());
     println!("  index    {}", n.index());
@@ -1012,8 +1012,8 @@ fn cmd_genesis(args: &[String]) {
                     for (k, v) in &r.counts {
                         println!("  {k:<34} {v}");
                     }
-                    for (denom, (token, sum)) in &r.tokens {
-                        println!("  token:{denom:<28} {sum}  {token}");
+                    for (name, (token, sum)) in &r.tokens {
+                        println!("  token:{name:<28} {sum}  {token}");
                     }
                     if let Some(c) = &r.state_counts {
                         for (k, v) in c {

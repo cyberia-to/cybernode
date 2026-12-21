@@ -272,7 +272,7 @@ pub fn card(text: &str) -> [u8; 32] {
     parse32(text).unwrap_or_else(|_| *hemera::hash(text.as_bytes()).as_bytes())
 }
 
-/// A token named by denom (`pussy`, `boot`) or by its 64-hex id.
+/// A token given by its name (`pussy`, `boot`) or by its 64-hex id.
 pub fn token_arg(text: &str) -> [u8; 32] {
     parse32(text).unwrap_or_else(|_| tx::token(text))
 }

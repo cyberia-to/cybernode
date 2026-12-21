@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! (*, k)  "urn:cyberia:chain-genesis:1"
-//! (~, p)  params      version u32 ‖ name ‖ hrp ‖ denom ‖ time u64 ‖ bits u32 ‖ subsidy u64 ‖ checkpoint_key [33] ‖ checkpoint_sunset u64
+//! (~, p)  params      version u32 ‖ name ‖ hrp ‖ token ‖ time u64 ‖ bits u32 ‖ subsidy u64 ‖ checkpoint_key [33] ‖ checkpoint_sunset u64
 //!                     ‖ pool: format u32 ‖ depth u8 ‖ anchor_window u32 ‖ digest u8 ‖ tags [64]   (the frozen pool formats, chain.md §11.10)
 //! ($, b)  balance     owner [32] ‖ token [32] ‖ amount u64              (sorted by (owner, token), unique, amount > 0)
 //! (#, l)  link        neuron [32] ‖ p [32] ‖ q [32] ‖ height u64         (source order, duplicates kept)
@@ -36,7 +36,7 @@ pub struct Params {
     pub version: u32,
     pub name: String,
     pub hrp: String,
-    pub denom: String,
+    pub token: String,
     pub time: u64,
     pub bits: u32,
     pub subsidy: u64,
@@ -86,7 +86,7 @@ impl Params {
         d.extend_from_slice(&self.version.to_le_bytes());
         put_str(&mut d, &self.name)?;
         put_str(&mut d, &self.hrp)?;
-        put_str(&mut d, &self.denom)?;
+        put_str(&mut d, &self.token)?;
         d.extend_from_slice(&self.time.to_le_bytes());
         d.extend_from_slice(&self.bits.to_le_bytes());
         d.extend_from_slice(&self.subsidy.to_le_bytes());
@@ -101,7 +101,7 @@ impl Params {
         let version = r.u32()?;
         let name = r.str()?;
         let hrp = r.str()?;
-        let denom = r.str()?;
+        let token = r.str()?;
         let time = r.u64()?;
         let bits = r.u32()?;
         let subsidy = r.u64()?;
@@ -109,7 +109,7 @@ impl Params {
         let checkpoint_sunset = r.u64()?;
         let pool = Pool::decode(r.take(POOL_BYTES)?)?;
         r.end()?;
-        Ok(Self { version, name, hrp, denom, time, bits, subsidy, checkpoint_key, checkpoint_sunset, pool })
+        Ok(Self { version, name, hrp, token, time, bits, subsidy, checkpoint_key, checkpoint_sunset, pool })
     }
 }
 
@@ -261,9 +261,9 @@ impl GenesisFile {
         Ok(())
     }
 
-    /// Genesis supply of the native coin: Σ `b` of `token(denom)`.
+    /// Genesis supply of the native coin: Σ `b` of `token(name)`.
     pub fn native_supply(&self) -> u128 {
-        let native = super::token_of(&self.params.denom);
+        let native = super::token_of(&self.params.token);
         self.balances.iter().filter(|b| b.token == native).map(|b| u128::from(b.amount)).sum()
     }
 }

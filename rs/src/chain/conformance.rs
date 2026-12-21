@@ -67,7 +67,7 @@ pub fn conformance_genesis() -> Genesis {
             version: 1,
             name: "conformance".into(),
             hrp: "pussy".into(),
-            denom: "pussy".into(),
+            token: "pussy".into(),
             time: 0,
             bits: GENESIS_BITS,
             subsidy: 0,

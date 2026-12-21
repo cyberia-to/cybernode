@@ -386,9 +386,9 @@ pub fn tx_root(txs: &[Vec<u8>]) -> Option<[u8; 32]> {
     Some(level[0])
 }
 
-/// `token(denom) = hemera(denom_bytes)` (chain.md §3.1).
-pub fn token(denom: &str) -> [u8; 32] {
-    *hemera::hash(denom.as_bytes()).as_bytes()
+/// `token(name) = hemera(name_bytes)` (chain.md §3.1).
+pub fn token(name: &str) -> [u8; 32] {
+    *hemera::hash(name.as_bytes()).as_bytes()
 }
 
 /// `neuron_of(pubkey) = hemera(compressed pubkey)` — mudra's native id.

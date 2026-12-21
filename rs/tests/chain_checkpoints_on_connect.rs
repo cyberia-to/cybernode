@@ -34,7 +34,7 @@ async fn a_new_connection_brings_the_peers_checkpoints() {
             version: 1,
             name: "cptest".into(),
             hrp: "cptest".into(),
-            denom: "cptest".into(),
+            token: "cptest".into(),
             time: 1_800_000_000,
             bits: cybernode::chain::params::POW_LIMIT_BITS,
             subsidy: cybernode::chain::params::subsidy(105_120_000_000),

@@ -36,10 +36,10 @@ impl Status {
         self.fields.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
     }
 
-    /// The chain's native denom: the `denom` field when published, else
+    /// The chain's native token: the `token-name` field when published, else
     /// the one the chain name implies (`pussy` → `pussy`, `bostrom` → `boot`).
-    pub fn native_denom(&self) -> String {
-        if let Some(d) = self.field("denom") {
+    pub fn native_name(&self) -> String {
+        if let Some(d) = self.field("token-name") {
             return d.to_string();
         }
         match self.chain.as_str() {
@@ -49,9 +49,9 @@ impl Status {
         }
     }
 
-    /// `token(native_denom)` — the id a transfer of the native coin carries.
+    /// `token(native_name)` — the id a transfer of the native coin carries.
     pub fn native_token(&self) -> [u8; 32] {
-        super::tx::token(&self.native_denom())
+        super::tx::token(&self.native_name())
     }
 
     /// Parse a cybermark status document.
@@ -364,7 +364,7 @@ mod tests {
         assert_eq!(s.root, "cd".repeat(32));
         assert!(!s.catching_up);
         assert_eq!(s.field("protocol"), Some("soft3/chain/1"));
-        assert_eq!(s.native_denom(), "pussy");
+        assert_eq!(s.native_name(), "pussy");
         assert_eq!(s.native_token(), super::super::tx::token("pussy"));
     }
 
@@ -378,9 +378,9 @@ mod tests {
         let s = Status::parse("---\nchain: spacepussy-test\nheight: 3\ngenesis: 1757000000\n---\n").unwrap();
         assert_eq!(s.chain_id, None);
         let b = Status::parse("---\nchain: bostrom\nheight: 3\n---\n").unwrap();
-        assert_eq!(b.native_denom(), "boot");
-        let m = Status::parse("---\nchain: mockchain\nheight: 3\ndenom: testpussy\n---\n").unwrap();
-        assert_eq!(m.native_denom(), "testpussy");
+        assert_eq!(b.native_name(), "boot");
+        let m = Status::parse("---\nchain: mockchain\nheight: 3\ntoken-name: testpussy\n---\n").unwrap();
+        assert_eq!(m.native_name(), "testpussy");
     }
 
     #[test]

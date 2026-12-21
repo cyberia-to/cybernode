@@ -37,8 +37,8 @@ pub fn hash_tagged(tag: &[u8], parts: &[&[u8]]) -> Id {
     hash(&input)
 }
 
-pub fn token(denom: &str) -> Id {
-    hash(denom.as_bytes())
+pub fn token(name: &str) -> Id {
+    hash(name.as_bytes())
 }
 
 pub fn topic_id(chain: &Id, name: &str) -> Id {

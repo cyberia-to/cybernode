@@ -49,7 +49,7 @@ impl Network {
         }
     }
 
-    pub fn denom(self) -> &'static str {
+    pub fn token(self) -> &'static str {
         match self {
             Self::SpacePussyTest => "testpussy",
         }
@@ -300,7 +300,7 @@ mod tests {
         let n = Network::SpacePussyTest;
         assert_eq!(n.chain_id(), "spacepussy-test");
         assert_eq!(n.bech32_prefix(), "pussy");
-        assert_eq!(n.denom(), "testpussy");
+        assert_eq!(n.token(), "testpussy");
         assert_eq!(n.rpc(), "https://cyb.ai/spacepussy-test");
         assert_eq!(n.lcd(), "https://cyb.ai/spacepussy-test");
         assert_eq!(n.index(), "https://cyb.ai/spacepussy-test");

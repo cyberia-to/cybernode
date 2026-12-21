@@ -39,7 +39,7 @@ pub struct Chain {
     pub name: &'static str,
     /// bech32 prefix of the legacy accounts.
     pub hrp: &'static str,
-    /// Native denom; `token(native)` is the chain's native coin.
+    /// Native token; `token(native)` is the chain's native coin.
     pub native: &'static str,
     /// The cosmos chain-id of the buried bootloader.
     pub bootloader: &'static str,
@@ -77,9 +77,9 @@ pub fn hash32(bytes: &[u8]) -> Id {
     *hemera::hash(bytes).as_bytes()
 }
 
-/// `token(denom) = hemera(denom_bytes)` (chain.md §3.1).
-pub fn token_of(denom: &str) -> Id {
-    hash32(denom.as_bytes())
+/// `token(name) = hemera(name_bytes)` (chain.md §3.1).
+pub fn token_of(name: &str) -> Id {
+    hash32(name.as_bytes())
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
@@ -143,7 +143,7 @@ pub struct Report {
     pub state_counts: Option<BTreeMap<String, u64>>,
     pub state_fields: Option<BTreeMap<String, u64>>,
     pub counts: BTreeMap<String, u64>,
-    /// denom → (token id hex, Σ amount) over the `b` frames.
+    /// name → (token id hex, Σ amount) over the `b` frames.
     pub tokens: BTreeMap<String, (String, String)>,
     pub gaps: BTreeMap<String, String>,
     pub source: BTreeMap<String, BTreeMap<String, String>>,
@@ -329,7 +329,7 @@ pub struct Verified {
 }
 
 /// The debug export: TSV side tables that explain the file (addresses,
-/// denoms, CIDs, old heights and times). Not consensus; never hashed.
+/// tokens, CIDs, old heights and times). Not consensus; never hashed.
 fn export(d: &derive::Derived, dir: &Path) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let w = |name: &str, header: &str, rows: &mut dyn Iterator<Item = String>| -> io::Result<()> {
@@ -359,9 +359,9 @@ fn export(d: &derive::Derived, dir: &Path) -> io::Result<()> {
     )?;
     w(
         "balances.tsv",
-        "owner\ttoken\tamount\taddress\tdenom",
-        &mut d.file.balances.iter().zip(&d.balance_rows).map(|(b, (address, denom, _))| {
-            format!("{}\t{}\t{}\t{}\t{}", hex(&b.owner), hex(&b.token), b.amount, address, denom)
+        "owner\ttoken\tamount\taddress\tname",
+        &mut d.file.balances.iter().zip(&d.balance_rows).map(|(b, (address, name, _))| {
+            format!("{}\t{}\t{}\t{}\t{}", hex(&b.owner), hex(&b.token), b.amount, address, name)
         }),
     )?;
     w(
@@ -385,8 +385,8 @@ fn export(d: &derive::Derived, dir: &Path) -> io::Result<()> {
     )?;
     w(
         "tokens.tsv",
-        "token\tdenom\tsum",
-        &mut d.token_sums.iter().map(|(t, denom, s)| format!("{}\t{denom}\t{s}", hex(t))),
+        "token\tname\tsum",
+        &mut d.token_sums.iter().map(|(t, name, s)| format!("{}\t{name}\t{s}", hex(t))),
     )?;
     Ok(())
 }
