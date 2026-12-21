@@ -251,8 +251,8 @@ pub(super) fn route(node: &ChainNode, request: Request) -> Result<Response, Erro
                 None => node.chain.native_token(),
             };
             Ok(Response::text(format!(
-                "---\nparticle: balance\nneuron: {}\ndenom: {}\ntoken: {}\nbalance: {}\nspendable: {}\nheight: {}\nsupply: {}\n---\n",
-                hex(&neuron), node.chain_name, hex(&token), node.chain.balance(&neuron, &token), node.chain.spendable(&neuron, &token),
+                "---\nparticle: balance\nneuron: {}\ntoken: {}\nbalance: {}\nspendable: {}\nheight: {}\nsupply: {}\n---\n",
+                hex(&neuron), hex(&token), node.chain.balance(&neuron, &token), node.chain.spendable(&neuron, &token),
                 node.chain.tip().height, node.chain.supply(&token),
             )))
         }

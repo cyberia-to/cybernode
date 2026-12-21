@@ -82,7 +82,7 @@ fn sample() -> GenesisFile {
         version: 1,
         name: "pussy".into(),
         hrp: "pussy".into(),
-        denom: "pussy".into(),
+        token: "pussy".into(),
         time: 1_793_885_820,
         bits: file::GENESIS_BITS,
         subsidy: file::subsidy_of(1_000_000).unwrap(),
@@ -200,8 +200,8 @@ fn pussy_genesis_is_deterministic_conserving_and_bijective() {
     for bal in &g.balances {
         *sums.entry(bal.token).or_insert(0) += u128::from(bal.amount);
     }
-    for (denom, (token_hex, sum)) in &ra.tokens {
-        assert_eq!(sums[&id32(token_hex)].to_string(), *sum, "{denom}");
+    for (name, (token_hex, sum)) in &ra.tokens {
+        assert_eq!(sums[&id32(token_hex)].to_string(), *sum, "{name}");
     }
     assert!(!ra.tokens.keys().any(|d| d.starts_with("pool")), "pool coins dissolved");
 

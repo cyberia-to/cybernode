@@ -61,14 +61,14 @@ Integers only: micro-unit amounts are `u128` in derivation and must fit the
   address and refused on mismatch; anything else (never signed, multisig,
   contract, module) → `legacy_owner(hrp, account_id)`. Owner ids are checked
   unique.
-- **balances** — the bank, every denom; then the integer delegated
+- **balances** — the bank, every token; then the integer delegated
   (`delegations.csv`) and unbonding (`holdings.jsonl`) amounts back to their
   accounts out of the staking pools (dust stays on `bonded_tokens_pool`);
   then every LP position dissolved into its pool's reserves (floor, dust to
   the reserve account; bostrom's reserve accounts are found as the one bank
   holder of exactly the pool's reserves; a drained pool dissolves to
-  nothing); pool coins dropped. Hard check: Σ per carried denom equals
-  `supply.json`. Denoms with a balance or a total above 2^64 − 1 are excluded whole
+  nothing); pool coins dropped. Hard check: Σ per carried token equals
+  `supply.json`. Tokens with a balance or a total above 2^64 − 1 are excluded whole
   and listed in the report (`tokens_excluded_u64`); the native coin may not be.
   TOCYB is carried as `token("tocyb")` unchanged (§10 default 5).
 - **S0 and subsidy** — S0 = Σ of the native token after the above (pussy:
@@ -81,7 +81,7 @@ Integers only: micro-unit amounts are `u128` in derivation and must fit the
   (`owner → hemera("passport:" ‖ nickname)`, authored by the owner); then
   every restored source row in order with the author's owner id, the two
   particles and the old height. Duplicates kept.
-- **params** — `version 1`, `name`, `hrp`, `denom`, the chain's time,
+- **params** — `version 1`, `name`, `hrp`, `token`, the chain's time,
   `bits = GENESIS_BITS`, `subsidy`, `checkpoint_key` all-zero (no key set
   yet), `checkpoint_sunset = 525,600`, then the pool record of chain.md
   §11.10 (format 1, depth 40, anchor window 1,000, digest width 64,
@@ -113,8 +113,8 @@ capped at the lens Brakedown limit of `2^20` field elements.
 
 `--export DIR` writes TSV side tables that explain the file in legacy
 terms — `accounts.tsv` (address, owner, kind, key), `balances.tsv` (frame +
-address + denom), `particles.tsv` (particle, CID), `links.tsv` (frame + author
-address, CIDs, time, tx), `tokens.tsv` (token, denom, Σ). They are not
+address + name), `particles.tsv` (particle, CID), `links.tsv` (frame + author
+address, CIDs, time, tx), `tokens.tsv` (token, name, Σ). They are not
 consensus and never hashed; the `.json` report beside the file is the
 record of a build.
 

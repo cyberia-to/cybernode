@@ -25,7 +25,7 @@ use super::token_of;
 
 pub fn load(g: &GenesisFile) -> BbgState {
     let mut s = BbgState::new();
-    let native = token_of(&g.params.denom);
+    let native = token_of(&g.params.token);
 
     for b in &g.balances {
         s.neurons.entry(b.owner).or_insert(NeuronRecord { focus: 0, karma: 0, stake: 0, nonce: 0 });

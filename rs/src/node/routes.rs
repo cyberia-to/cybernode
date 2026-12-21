@@ -45,8 +45,8 @@ fn route_ready(node: &mut Node, request: Request) -> Result<Response, Error> {
         ("GET", path) if path.starts_with("/balance/") => {
             let neuron = key32(&path["/balance/".len()..]);
             Ok(Response::text(format!(
-                "---\nparticle: balance\nneuron: {}\ndenom: {}\nbalance: {}\nheight: {}\nsupply: {}\n---\n",
-                hex(&neuron), node.network.denom(), node.balance(&neuron), node.height(), node.pi_supply(),
+                "---\nparticle: balance\nneuron: {}\ntoken-name: {}\nbalance: {}\nheight: {}\nsupply: {}\n---\n",
+                hex(&neuron), node.network.token(), node.balance(&neuron), node.height(), node.pi_supply(),
             )))
         }
         ("GET", "/log") => {
@@ -207,7 +207,7 @@ mod tests {
         let body = text(body);
         assert!(body.contains("chain: spacepussy-test"), "{body}");
         assert!(body.contains("moniker: test-moniker"), "{body}");
-        assert!(body.contains("denom: testpussy"), "{body}");
+        assert!(body.contains("token-name: testpussy"), "{body}");
     }
 
     #[test]
@@ -255,6 +255,7 @@ mod tests {
         let body = text(body);
         assert!(body.contains("particle: balance"), "{body}");
         assert!(body.contains(&format!("neuron: {neuron}")), "{body}");
+        assert!(body.contains("token-name: testpussy"), "{body}");
     }
 
     #[test]

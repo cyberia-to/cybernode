@@ -33,7 +33,7 @@ pub struct GenesisWeights {
 
 impl GenesisWeights {
     pub fn from_file(file: &GenesisFile) -> GenesisWeights {
-        let native = token(&file.params.denom);
+        let native = token(&file.params.token);
         let mut balance: HashMap<Id, u64> = HashMap::new();
         for b in file.balances.iter().filter(|b| b.token == native) {
             *balance.entry(b.owner).or_insert(0) += b.amount;

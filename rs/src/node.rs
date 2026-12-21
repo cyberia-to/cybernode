@@ -100,13 +100,13 @@ impl Node {
     pub fn status_cybermark(&self) -> String {
         let stats = self.native.graph().bbg.statistics();
         format!(
-            "---\nparticle: status\nchain: {}\nprotocol: soft3/spacepussy-test/v2\nengine: cybergraph+bbg\nversion: {}\nmoniker: {}\nheight: {}\ngenesis: {}\nbbg-root: {}\nsignals: {}\nneurons: {}\nparticles: {}\naxons: {}\nnode-count: {}\nmax-degree: {}\nrole: {}\ndenom: {}\nprefix: {}\nrpc: {}\ncatching-up: false\nstorage: bbg-fjall\nintents: {}\n---\nthe state of [[spacepussy-test]] at height {}\n",
+            "---\nparticle: status\nchain: {}\nprotocol: soft3/spacepussy-test/v2\nengine: cybergraph+bbg\nversion: {}\nmoniker: {}\nheight: {}\ngenesis: {}\nbbg-root: {}\nsignals: {}\nneurons: {}\nparticles: {}\naxons: {}\nnode-count: {}\nmax-degree: {}\nrole: {}\ntoken-name: {}\nprefix: {}\nrpc: {}\ncatching-up: false\nstorage: bbg-fjall\nintents: {}\n---\nthe state of [[spacepussy-test]] at height {}\n",
             self.network.chain_id(), env!("CARGO_PKG_VERSION"),
             self.moniker.replace(['\n', '\r'], " "), self.height(),
             self.genesis_unix, self.root_hex(), self.signal_count(),
             self.neuron_count(), self.particle_count(), self.axon_count(),
             stats.node_count, stats.max_degree, self.network.role(),
-            self.network.denom(), self.network.bech32_prefix(), self.network.rpc(),
+            self.network.token(), self.network.bech32_prefix(), self.network.rpc(),
             self.intent_count(), self.height(),
         )
     }

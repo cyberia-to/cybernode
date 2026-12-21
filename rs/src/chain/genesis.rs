@@ -71,7 +71,7 @@ impl Genesis {
     }
 
     pub fn native_token(&self) -> Id {
-        token(&self.file.params.denom)
+        token(&self.file.params.token)
     }
 
     /// `S0`: the genesis supply of the native coin.
@@ -125,7 +125,7 @@ pub(crate) mod tests {
             version: 1,
             name: "conformance".into(),
             hrp: "pussy".into(),
-            denom: "pussy".into(),
+            token: "pussy".into(),
             time: 0,
             bits: GENESIS_BITS,
             subsidy: 0,

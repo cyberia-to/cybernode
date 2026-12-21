@@ -70,13 +70,13 @@ pub struct Account {
 pub struct Derived {
     pub file: GenesisFile,
     pub accounts: Vec<Account>,
-    /// (address, denom, amount) behind every `b` frame, same order as the frames.
+    /// (address, name, amount) behind every `b` frame, same order as the frames.
     pub balance_rows: Vec<(String, String, u128)>,
     /// CID → particle for every CID a link names, sorted by CID.
     pub particles: Vec<(String, Id)>,
     /// (address, from cid, to cid, old height, time, tx) behind every source link.
     pub link_rows: Vec<(String, String, String, u64, u64, String)>,
-    /// (token id, denom, Σ amount) per carried token.
+    /// (token id, name, Σ amount) per carried token.
     pub token_sums: Vec<(Id, String, u128)>,
     pub counts: BTreeMap<String, u64>,
     pub gaps: BTreeMap<String, String>,
@@ -93,21 +93,21 @@ fn decode_address(chain: &Chain, address: &str) -> io::Result<Vec<u8>> {
     Ok(data)
 }
 
-fn add(map: &mut BTreeMap<(String, String), u128>, address: &str, denom: &str, amount: u128, what: &str) -> io::Result<()> {
+fn add(map: &mut BTreeMap<(String, String), u128>, address: &str, name: &str, amount: u128, what: &str) -> io::Result<()> {
     if amount == 0 {
         return Ok(());
     }
-    let slot = map.entry((address.to_string(), denom.to_string())).or_insert(0);
+    let slot = map.entry((address.to_string(), name.to_string())).or_insert(0);
     *slot = slot.checked_add(amount).ok_or_else(|| invalid(format!("{what}: overflow")))?;
     Ok(())
 }
 
-fn sub(map: &mut BTreeMap<(String, String), u128>, address: &str, denom: &str, amount: u128, what: &str) -> io::Result<()> {
-    let key = (address.to_string(), denom.to_string());
+fn sub(map: &mut BTreeMap<(String, String), u128>, address: &str, name: &str, amount: u128, what: &str) -> io::Result<()> {
+    let key = (address.to_string(), name.to_string());
     let have = map.get(&key).copied().unwrap_or(0);
     let left = have
         .checked_sub(amount)
-        .ok_or_else(|| invalid(format!("{what}: {address} holds {have} {denom}, {amount} needed")))?;
+        .ok_or_else(|| invalid(format!("{what}: {address} holds {have} {name}, {amount} needed")))?;
     if left == 0 {
         map.remove(&key);
     } else {
@@ -161,7 +161,7 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
     // ── balances: bank, then stake returns, then LP dissolution ──────
     let mut bank: BTreeMap<(String, String), u128> = BTreeMap::new();
     for b in &snap.balances {
-        add(&mut bank, &b.address, &b.denom, b.amount, "bank")?;
+        add(&mut bank, &b.address, &b.token, b.amount, "bank")?;
     }
     let native = chain.native;
     let bonded = module_address(chain.hrp, "bonded_tokens_pool")?;
@@ -214,14 +214,14 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
                 continue;
             }
             let Some(reserve_account) = &reserve_account else { continue };
-            for (denom, reserve) in &live {
+            for (name, reserve) in &live {
                 let share = lp
                     .checked_mul(**reserve)
                     .ok_or_else(|| invalid("pool share overflow"))?
                     / supply;
                 if share > 0 {
-                    sub(&mut bank, reserve_account, denom, share, "pool reserve")?;
-                    add(&mut bank, &holder, denom, share, "pool share")?;
+                    sub(&mut bank, reserve_account, name, share, "pool reserve")?;
+                    add(&mut bank, &holder, name, share, "pool share")?;
                 }
             }
             dissolved_positions += 1;
@@ -229,37 +229,37 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
         // whatever pool coin supply was not in any account (burned, escrowed)
         // leaves the matching reserve share with the reserve account
     }
-    for ((address, denom), _) in bank.iter() {
-        if denom.starts_with("pool") || pool_coins.contains(denom) {
-            return Err(invalid(format!("{address}: pool coin {denom} survived dissolution")));
+    for ((address, name), _) in bank.iter() {
+        if name.starts_with("pool") || pool_coins.contains(name) {
+            return Err(invalid(format!("{address}: pool coin {name} survived dissolution")));
         }
     }
 
-    // ── conservation: Σ per carried denom == supply.json ──────────────
-    let mut per_denom: BTreeMap<String, u128> = BTreeMap::new();
-    for ((_, denom), amount) in &bank {
-        *per_denom.entry(denom.clone()).or_insert(0) += amount;
+    // ── conservation: Σ per carried token == supply.json ──────────────
+    let mut per_token: BTreeMap<String, u128> = BTreeMap::new();
+    for ((_, name), amount) in &bank {
+        *per_token.entry(name.clone()).or_insert(0) += amount;
     }
-    for (denom, sum) in &per_denom {
+    for (name, sum) in &per_token {
         let supply = snap
             .supply
-            .get(denom)
-            .ok_or_else(|| invalid(format!("supply.json has no {denom}")))?;
+            .get(name)
+            .ok_or_else(|| invalid(format!("supply.json has no {name}")))?;
         if sum != supply {
-            return Err(invalid(format!("{denom}: genesis sum {sum} != supply {supply}")));
+            return Err(invalid(format!("{name}: genesis sum {sum} != supply {supply}")));
         }
     }
-    let s0 = *per_denom.get(native).ok_or_else(|| invalid(format!("no {native} in genesis")))?;
+    let s0 = *per_token.get(native).ok_or_else(|| invalid(format!("no {native} in genesis")))?;
 
-    // a `b` frame and a `coins` total carry a u64; a denom with any balance
+    // a `b` frame and a `coins` total carry a u64; a token with any balance
     // or a total above 2^64 − 1 (18-decimal IBC vouchers) cannot be carried
     // and is excluded whole, listed in the report. Never the native coin.
     let excluded: BTreeSet<String> = bank
         .iter()
-        .filter(|((_, denom), amount)| {
-            u64::try_from(**amount).is_err() || u64::try_from(per_denom[denom.as_str()]).is_err()
+        .filter(|((_, name), amount)| {
+            u64::try_from(**amount).is_err() || u64::try_from(per_token[name.as_str()]).is_err()
         })
-        .map(|((_, denom), _)| denom.clone())
+        .map(|((_, name), _)| name.clone())
         .collect();
     if excluded.contains(native) {
         return Err(invalid(format!("{native}: a balance exceeds u64")));
@@ -267,17 +267,17 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
     let excluded_rows = bank.iter().filter(|((_, d), _)| excluded.contains(d)).count() as u64;
     bank.retain(|(_, d), _| !excluded.contains(d));
     for d in &excluded {
-        per_denom.remove(d);
+        per_token.remove(d);
     }
 
     // ── b frames ─────────────────────────────────────────────────────
     let mut balances = Vec::with_capacity(bank.len());
     let mut balance_rows = Vec::with_capacity(bank.len());
-    for ((address, denom), amount) in &bank {
+    for ((address, name), amount) in &bank {
         let owner = *owner_of.get(address.as_str()).ok_or_else(|| invalid(format!("no account for {address}")))?;
-        let amount64 = u64::try_from(*amount).map_err(|_| invalid(format!("{address} {denom}: {amount} exceeds u64")))?;
-        balances.push(Balance { owner, token: token_of(denom), amount: amount64 });
-        balance_rows.push((address.clone(), denom.clone(), *amount));
+        let amount64 = u64::try_from(*amount).map_err(|_| invalid(format!("{address} {name}: {amount} exceeds u64")))?;
+        balances.push(Balance { owner, token: token_of(name), amount: amount64 });
+        balance_rows.push((address.clone(), name.clone(), *amount));
     }
     let mut order: Vec<usize> = (0..balances.len()).collect();
     order.sort_by(|&i, &j| (balances[i].owner, balances[i].token).cmp(&(balances[j].owner, balances[j].token)));
@@ -288,7 +288,7 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
             return Err(invalid("duplicate (owner, token)"));
         }
     }
-    let mut token_sums: Vec<(Id, String, u128)> = per_denom
+    let mut token_sums: Vec<(Id, String, u128)> = per_token
         .iter()
         .map(|(d, s)| (token_of(d), d.clone(), *s))
         .collect();
@@ -322,7 +322,7 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
         version: file::VERSION,
         name: chain.name.into(),
         hrp: chain.hrp.into(),
-        denom: native.into(),
+        token: native.into(),
         time,
         bits: file::GENESIS_BITS,
         subsidy: file::subsidy_of(s0)?,
@@ -345,7 +345,7 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
     counts.insert("l_frames_passports".into(), snap.passports.len() as u64);
     counts.insert("l_frames_source".into(), snap.links.len() as u64);
     counts.insert("l_frames_by_legacy_author".into(), by_legacy);
-    counts.insert("tokens".into(), per_denom.len() as u64);
+    counts.insert("tokens".into(), per_token.len() as u64);
     counts.insert("tokens_excluded_u64".into(), excluded.len() as u64);
     counts.insert("balances_excluded_u64".into(), excluded_rows);
     counts.insert("particles".into(), particles.len() as u64);
@@ -364,7 +364,7 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
     if !excluded.is_empty() {
         gaps.insert(
             "tokens_excluded_u64".into(),
-            format!("{} denoms with a balance or total above 2^64-1 are not carried (u64 b frames and coin totals): {}", excluded.len(), excluded.iter().cloned().collect::<Vec<_>>().join(" ")),
+            format!("{} tokens with a balance or total above 2^64-1 are not carried (u64 b frames and coin totals): {}", excluded.len(), excluded.iter().cloned().collect::<Vec<_>>().join(" ")),
         );
     }
     let m = &snap.manifest.value;
@@ -386,13 +386,13 @@ pub fn derive(chain: &Chain, snap: &Snapshot, time: u64) -> io::Result<Derived> 
 }
 
 /// bostrom's `pools.json` carries no reserve account; find the one bank
-/// holder whose balance of every reserve denom equals the pool's reserve.
+/// holder whose balance of every reserve token equals the pool's reserve.
 fn find_reserve_account(bank: &BTreeMap<(String, String), u128>, pool: &super::source::Pool) -> io::Result<String> {
     let live: Vec<(&String, &u128)> = pool.reserves.iter().filter(|(_, r)| **r > 0).collect();
-    let (first_denom, first_amount) = *live.first().ok_or_else(|| invalid("pool without reserves"))?;
+    let (first_token, first_amount) = *live.first().ok_or_else(|| invalid("pool without reserves"))?;
     let candidates: Vec<&String> = bank
         .iter()
-        .filter(|((_, d), amt)| d == first_denom && *amt == first_amount)
+        .filter(|((_, d), amt)| d == first_token && *amt == first_amount)
         .map(|((a, _), _)| a)
         .filter(|a| live.iter().all(|(d, r)| bank.get(&((*a).clone(), (*d).clone())).copied().unwrap_or(0) == **r))
         .collect();

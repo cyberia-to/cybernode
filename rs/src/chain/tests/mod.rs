@@ -75,7 +75,7 @@ impl Net {
                 version: 1,
                 name: "test".into(),
                 hrp: "pussy".into(),
-                denom: "pussy".into(),
+                token: "pussy".into(),
                 time: GENESIS_TIME,
                 bits: test_pow::EASY_BITS,
                 subsidy: super::params::subsidy(s0),

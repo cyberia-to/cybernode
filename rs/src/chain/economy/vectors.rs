@@ -60,7 +60,7 @@ pub fn genesis() -> Genesis {
             version: 1,
             name: "conformance-economy".into(),
             hrp: "pussy".into(),
-            denom: "pussy".into(),
+            token: "pussy".into(),
             time: 0,
             bits: GENESIS_BITS,
             subsidy: super::super::params::subsidy(s0),

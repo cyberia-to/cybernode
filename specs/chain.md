@@ -442,9 +442,9 @@ balance of `legacy_owner(hrp, account_id)` (all tokens) moves to
   distinguishes a content particle from any other 32-byte card;
 - neuron: 32 bytes, `neuron_id::NeuronId`; for legacy keys
   `hemera(compressed pubkey)`;
-- token: 32 bytes, `token(denom) = hemera(denom_bytes)` — `hemera("boot")`,
+- token: 32 bytes, `token(name) = hemera(name_bytes)` — `hemera("boot")`,
   `hemera("pussy")`, `hemera("hydrogen")`, `hemera("tocyb")`, …; the native
-  coin of a chain is `token(genesis.denom)`;
+  coin of a chain is `token(genesis.token)`;
 - axon-particle: `hemera(p ‖ q)`;
 - balance key: `hemera(owner ‖ token)` (bbg `balance_key`).
 
@@ -571,7 +571,7 @@ particle is the chain id.
 
 | frame | name | data | size |
 |---|---|---|---|
-| `(~, p)` | params | `version: u32 (=1) ‖ name ‖ hrp ‖ denom ‖ time: u64 ‖ bits: u32 ‖ subsidy: u64 ‖ checkpoint_key: [u8;33] ‖ checkpoint_sunset: u64 ‖ pool: [u8;74]` where each string is `len: u8 ‖ utf8` and `pool` is the frozen 74-byte pool record of §11.10 | variable |
+| `(~, p)` | params | `version: u32 (=1) ‖ name ‖ hrp ‖ token ‖ time: u64 ‖ bits: u32 ‖ subsidy: u64 ‖ checkpoint_key: [u8;33] ‖ checkpoint_sunset: u64 ‖ pool: [u8;74]` where each string is `len: u8 ‖ utf8` and `pool` is the frozen 74-byte pool record of §11.10 | variable |
 | `($, b)` | balance | `owner: [u8;32] ‖ token: [u8;32] ‖ amount: u64` | 72 |
 | `(#, l)` | link | `neuron: [u8;32] ‖ p: [u8;32] ‖ q: [u8;32] ‖ height: u64` | 104 |
 
@@ -606,18 +606,18 @@ Inputs, pinned by CID and sha256 in `bostrom/snapshot/manifest.json` and
 
 | input | columns | use |
 |---|---|---|
-| `balances.csv` | address, denom, amount | liquid balances, every denom |
+| `balances.csv` | address, denom, amount | liquid balances, every token |
 | `holdings.jsonl` | per account: liquid, delegated, undelegating, per-pool decomposition | delegated and undelegating amounts return to the account; LP positions dissolve into their underlying tokens at halt reserves |
 | `pubkeys.csv` | address, pubkey_type, pubkey_base64 | `owner = neuron_of(pubkey)` for secp256k1 keys; address-only accounts → `legacy_owner(hrp, account_id)` |
 | `cyberlinks_indexed.csv.gz` | particle_from, particle_to, neuron, height, timestamp, transaction_hash | `l` frames; `neuron` resolved as above |
 | `passports.jsonl`, `passports_by_owner.json` | nickname, owner | see passports below |
-| `supply.json` | total per denom | the check: Σ `b` per token equals it after decomposition |
+| `supply.json` | total per token | the check: Σ `b` per token equals it after decomposition |
 
 Rules:
 
-- denominations: all carried, each as its own token id; `boot`, `hydrogen`,
+- tokens: all carried, each as its own token id; `boot`, `hydrogen`,
   `milliampere`, `millivolt`, `tocyb` on bostrom; `pussy`, `liquidpussy` and
-  the rest on pussy; IBC and factory denoms carried under their full denom
+  the rest on pussy; IBC and factory tokens carried under their full name
   string as the token name;
 - owners: `secp256k1` pubkeys → `neuron_of` (the pipeline recomputes the
   address from the key and refuses a mismatch); the module/contract accounts
@@ -629,11 +629,11 @@ Rules:
   leave `bonded_tokens_pool` / `not_bonded_tokens_pool`; the rounding dust
   the pools still hold stays on `bonded_tokens_pool` under `legacy_owner`,
   so Σ of the native coin is exactly the bank supply at halt;
-- pools: each LP position dissolves into the pool's reserve denoms,
-  `floor(lp · reserve / pool_coin_supply)` per denom; the reserve account
+- pools: each LP position dissolves into the pool's reserve tokens,
+  `floor(lp · reserve / pool_coin_supply)` per token; the reserve account
   keeps the rounding dust; pool coins are not carried; a drained pool (no
   reserve left) dissolves to nothing;
-- u64: a `b` frame and a `coins` total carry a u64; a denom with any
+- u64: a `b` frame and a `coins` total carry a u64; a token with any
   balance or a total supply above 2^64 − 1 (18-decimal IBC vouchers) is not
   carried at all and is listed in the genesis report; the native coin must
   never be among them;
@@ -664,7 +664,7 @@ Rules:
   executed by the phase-1 chain;
 - pussy supply: `manifest.json` records `total_post_swap_pussy`
   (1,152,075,800,167,936,256) with a hypothetical minted-for-swap amount
-  priced from pool reserves; no swap is executed at genesis (every denom is
+  priced from pool reserves; no swap is executed at genesis (every token is
   carried as its own token instead), so S0 for pussy is the bank supply at
   halt, 1,099,389,810,279,114,036, and `SUBSIDY = 10,458,426,657`.
 
