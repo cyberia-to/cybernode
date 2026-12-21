@@ -255,6 +255,7 @@ mod tests {
         let body = text(body);
         assert!(body.contains("particle: balance"), "{body}");
         assert!(body.contains(&format!("neuron: {neuron}")), "{body}");
+        assert!(body.contains("token-name: testpussy"), "{body}");
     }
 
     #[test]

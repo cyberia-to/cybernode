@@ -606,7 +606,7 @@ Inputs, pinned by CID and sha256 in `bostrom/snapshot/manifest.json` and
 
 | input | columns | use |
 |---|---|---|
-| `balances.csv` | address, name, amount | liquid balances, every token |
+| `balances.csv` | address, denom, amount | liquid balances, every token |
 | `holdings.jsonl` | per account: liquid, delegated, undelegating, per-pool decomposition | delegated and undelegating amounts return to the account; LP positions dissolve into their underlying tokens at halt reserves |
 | `pubkeys.csv` | address, pubkey_type, pubkey_base64 | `owner = neuron_of(pubkey)` for secp256k1 keys; address-only accounts → `legacy_owner(hrp, account_id)` |
 | `cyberlinks_indexed.csv.gz` | particle_from, particle_to, neuron, height, timestamp, transaction_hash | `l` frames; `neuron` resolved as above |
